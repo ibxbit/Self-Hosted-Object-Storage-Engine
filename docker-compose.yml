@@ -1,0 +1,125 @@
+# VaultMesh docker-compose stack.
+#
+# Credential / config defaults live in `.env.example` (committed and
+# loaded via `env_file:` below). No credentials are hard-coded in this
+# file. The Dockerfile additionally copies `.env.example` -> `.env`
+# into the image so a container started outside compose still has safe
+# defaults.
+#
+# Service map:
+#   * db    — Postgres 15. Auto-starts with `docker compose up --build`.
+#   * app   — long-running `vaultmesh dev-serve`. Auto-starts with
+#             `docker compose up --build`. Healthy on
+#             http://localhost:3000.
+#   * tests — one-shot test matrix (Rust unit + Python unit/API +
+#             cargo-tarpaulin ≥ 90 % gate). Profile-gated, so it does
+#             NOT auto-start with `docker compose up --build`. Run via
+#             `./run_tests.sh` from the host (preferred) or
+#             `docker compose run --rm tests`.
+
+services:
+  db:
+    image: postgres:15-alpine
+    env_file:
+      - .env.example
+    ports:
+      - "5432:5432"
+    healthcheck:
+      # `$$VAR` is the docker-compose escape for a literal `$VAR` — the
+      # in-container shell expands it from env_file above, so credential
+      # strings never appear inline here.
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      # Generous start_period so postgres has time to run initdb on a
+      # cold disk before the first healthcheck verdict.
+      start_period: 20s
+
+  # ----------------------------------------------------------------
+  # Application service — the default `docker compose up` target.
+  #
+  # `docker compose up` starts `db` + `app`. The app builds the
+  # release binary on first start (cargo cache hits on subsequent
+  # starts, so warm boots are fast) and exec's `vaultmesh dev-serve`
+  # as PID 1, so `docker compose logs -f app` streams server output
+  # and `Ctrl+C` shuts the process down cleanly.
+  #
+  # The app intentionally does NOT carry the SYS_PTRACE capability
+  # or the `seccomp:unconfined` profile that the test stack needs —
+  # those are tarpaulin-only and have no place in a runtime service.
+  # ----------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /workspace/repo
+    volumes:
+      - ..:/workspace
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.example
+    # Build (idempotent — cargo skips work on warm rebuild) then exec
+    # the binary as PID 1 so signals + log streaming work correctly.
+    # `bash -c` (not `-lc`): a login shell sources /etc/profile, which
+    # resets PATH and strips /usr/local/cargo/bin → `cargo: command not
+    # found`. The rust image already exports the right PATH for
+    # non-login shells.
+    command:
+      - bash
+      - -c
+      - "cargo build --release --quiet && exec ./target/release/vaultmesh dev-serve"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      # Generous start_period covers the first-run cargo build on a
+      # cold cache. Warm restarts settle well before this elapses.
+      start_period: 600s
+
+  # ----------------------------------------------------------------
+  # Test service — gated behind the `test` profile so it does NOT
+  # auto-start with `docker compose up --build`.
+  #
+  # Run with `./run_tests.sh` (preferred) or:
+  #     docker compose run --rm tests
+  # `docker compose run` honours `depends_on` (brings up `db`) and
+  # can target a profile-gated service without `--profile test`.
+  # The service does NOT bind a host port (the `app` service owns
+  # 3000), so the two never collide.
+  # ----------------------------------------------------------------
+  tests:
+    profiles: ["test"]
+    build:
+      # Build context is `repo/` (the directory of this compose file).
+      # The .dockerignore that filters this context lives at
+      # `repo/.dockerignore`. The full workspace tree is still made
+      # available to the running container via the volume mount below.
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    # cargo-tarpaulin's `ptrace` engine disables ASLR (via the
+    # `personality` syscall) on the spawned test binary so it can map
+    # coverage addresses correctly. The default Docker seccomp profile
+    # blocks that syscall, surfacing as
+    # `ASLR disable failed: EPERM: Operation not permitted`. Allowing
+    # ptrace + unconfined seccomp inside this container only affects
+    # the test stack — production deployments run the strict `serve`
+    # path documented in the README and do not need these capabilities.
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    env_file:
+      - .env.example
+    command: bash repo/run_tests.sh

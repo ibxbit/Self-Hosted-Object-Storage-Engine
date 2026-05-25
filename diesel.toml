@@ -1,0 +1,9 @@
+# Diesel CLI configuration.
+# Used by `diesel migration run` and `diesel print-schema`.
+
+[print_schema]
+file = "src/db/schema.rs"
+custom_type_derives = ["diesel::query_builder::QueryId", "Clone"]
+
+[migrations_directory]
+dir = "migrations"

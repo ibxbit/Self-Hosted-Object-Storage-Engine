@@ -1,0 +1,65 @@
+# Build context exclusions for `docker-compose up --build`.
+# The compose `tests` service uses `context: .` (this directory,
+# `repo/`), so anything matched here is stripped before the daemon
+# receives the build context. Without this file the multi-GB Cargo
+# `target/` dir alone would balloon every build into a slow,
+# disk-thrashing image bake. The compose `volumes:` mount re-mounts
+# the live workspace tree at /workspace at runtime, so the COPY step
+# in the Dockerfile only needs the source itself.
+
+# Rust build output (multi-GB).
+**/target/
+**/*.rs.bk
+
+# Python caches.
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/venv/
+**/env/
+
+# Coverage artefacts.
+**/.coverage
+**/.coverage.*
+**/htmlcov/
+**/coverage.xml
+**/tarpaulin-report.html
+**/tarpaulin-report.json
+
+# Secrets — never bake them into a layer.
+**/.env
+**/.env.local
+**/secrets/
+**/*.pem
+**/*.key
+**/*.crt
+**/*.csr
+**/*.p12
+**/*.pfx
+**/aes_master.key
+config/config.yaml
+config/topology.yaml
+
+# VCS + scratch.
+.git/
+.gitignore
+.dockerignore
+**/.tmp/
+**/*.log
+**/.DS_Store
+**/Thumbs.db
+
+# Editors / IDEs.
+**/.idea/
+**/.vscode/
+**/*.swp
+**/*.swo
+**/*~
+**/*.iml
+
+# Docker overrides.
+**/docker-compose.override.yml
+**/docker-compose.override.yaml

@@ -1,0 +1,55 @@
+# VaultMesh runtime configuration (example).
+# Copy to config/config.yaml and adjust for the local deployment.
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+  tls_cert_path: "./secrets/tls_cert.pem"
+  tls_key_path: "./secrets/tls_key.pem"
+
+database:
+  url: "postgres://vaultmesh:vaultmesh@localhost:5432/vaultmesh"
+  pool_size: 16
+
+secrets:
+  # Reference to the JWT signing secret. Resolved as either an env var name
+  # (when prefixed with `env:`) or an inline string for local development.
+  jwt_secret_ref: "env:JWT_SECRET"
+  # Path to a 32-byte file holding the AES-256 master key.
+  aes_key_path: "./secrets/aes_master.key"
+
+erasure:
+  data_shards: 4         # k
+  parity_shards: 2       # m
+  min_zone_span: 2       # objects must span at least this many zones
+
+limits:
+  pagination_max_keys: 1000
+  batch_delete_max: 1000
+  batch_head_max: 500
+  max_object_bytes: 53687091200    # 50 GiB
+  max_part_bytes: 104857600        # 100 MiB
+  custom_metadata_max_bytes: 8192  # 8 KiB
+  version_retention: 50
+
+auth:
+  jwt_ttl_seconds: 3600            # 60 minutes
+  refresh_ttl_seconds: 604800      # 7 days
+  lockout_threshold: 5             # consecutive failed logins
+  lockout_duration_seconds: 900    # 15 minutes
+  api_tokens_per_user_max: 10
+
+workers:
+  reconcile_interval_seconds: 300       # 5 minutes
+  integrity_scan_interval_seconds: 86400 # 24 hours
+  lifecycle_interval_seconds: 3600       # 1 hour
+  tier_classifier_interval_seconds: 21600 # 6 hours
+
+tiering:
+  cold_after_days: 30
+
+rate_limit:
+  requests_per_minute: 600
+  circuit_breaker_error_rate: 0.5
+  circuit_breaker_window_seconds: 60
+  circuit_breaker_cooldown_seconds: 30

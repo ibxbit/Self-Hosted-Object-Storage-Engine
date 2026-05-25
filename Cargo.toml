@@ -1,0 +1,94 @@
+[package]
+name = "vaultmesh"
+version = "0.1.0"
+edition = "2021"
+authors = ["VaultMesh Team"]
+description = "VaultMesh Self-Hosted Object Storage Engine"
+license = "Apache-2.0"
+default-run = "vaultmesh"
+
+[[bin]]
+name = "vaultmesh"
+path = "src/main.rs"
+
+[lib]
+name = "vaultmesh"
+path = "src/lib.rs"
+
+[dependencies]
+# HTTP framework
+actix-web = { version = "4.5", features = ["rustls-0_22"] }
+actix-rt = "2.9"
+
+# ORM + connection pool
+diesel = { version = "2.1", features = ["postgres", "r2d2", "chrono", "uuid", "serde_json"] }
+diesel_migrations = { version = "2.1", features = ["postgres"] }
+r2d2 = "0.8"
+
+# Serialization / config
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+
+# Auth + crypto
+jsonwebtoken = "9.2"
+bcrypt = "0.15"
+hmac = "0.12"
+sha2 = "0.10"
+aes-gcm = "0.10"
+rand = "0.8"
+base64 = "0.21"
+
+# Storage / erasure coding
+reed-solomon-erasure = { version = "6.0", features = ["simd-accel"] }
+
+# IDs / time
+uuid = { version = "1.7", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Async runtime
+tokio = { version = "1.36", features = ["full"] }
+futures = "0.3"
+
+# Logging / tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Metrics
+prometheus = "0.13"
+
+# TLS
+rustls = "0.22"
+rustls-pemfile = "2.1"
+rcgen = "0.12"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Misc
+dotenvy = "0.15"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+# `test` profile (used by `cargo test` and `cargo tarpaulin`).
+# `debug = "line-tables-only"` keeps the file/line debug records
+# tarpaulin needs to map executed addresses back to source lines, but
+# strips type info and most other DWARF — the resulting test binary is
+# roughly half the size of one built with `debug = true`, which is the
+# difference between a successful link and an OOM kill of `ld` on
+# memory-constrained CI hosts. `codegen-units = 1` further reduces
+# peak link memory at the cost of slightly slower compile.
+[profile.test]
+opt-level = 0
+debug = "line-tables-only"
+codegen-units = 1
+incremental = false

@@ -1,0 +1,143 @@
+# ---------------------------------------------------------------------------
+# Rust / Cargo
+# ---------------------------------------------------------------------------
+
+# Cargo build output. Huge, fully reproducible, never commit.
+target/
+
+# rustfmt backup files.
+*.rs.bk
+
+# Cargo "save-analysis" / lock files for non-bin crates (we keep
+# Cargo.lock checked in for the binary crate — do NOT add it here).
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Caches from the test runners + tooling.
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Coverage outputs.
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+nosetests.xml
+.cache/
+
+# Packaging.
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtualenvs.
+.venv/
+venv/
+env/
+ENV/
+
+# ---------------------------------------------------------------------------
+# Coverage gate (cargo-tarpaulin)
+# ---------------------------------------------------------------------------
+
+tarpaulin-report.html
+tarpaulin-report.json
+cobertura.xml
+target/tarpaulin/
+
+# ---------------------------------------------------------------------------
+# Secrets / credentials — MUST NEVER be committed.
+#
+# The binary writes TLS material and the AES master key to ./secrets/
+# by default (see .env.example and gen-cert). Those files are
+# per-deployment secrets — keep them out of git unconditionally.
+# Likewise for the local .env that overrides .env.example.
+# ---------------------------------------------------------------------------
+
+.env
+.env.local
+.env.*.local
+
+secrets/
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+aes_master.key
+
+# Auto-bootstrap default paths used by docker-compose / dev-serve.
+/tmp/vaultmesh-aes.key
+/tmp/vaultmesh-tls.cert
+/tmp/vaultmesh-tls.key
+/tmp/vaultmesh-data/
+
+# Generated config files (only the *.example.yaml files are tracked).
+config/config.yaml
+config/topology.yaml
+
+# ---------------------------------------------------------------------------
+# Server runtime artifacts
+# ---------------------------------------------------------------------------
+
+*.log
+vaultmesh-server.log
+/tmp/vaultmesh-server.log
+
+# Local sqlite/diesel scratch (we use Postgres, but keep this defensive).
+*.sqlite
+*.sqlite3
+*.db
+
+# ---------------------------------------------------------------------------
+# Docker / OS artifacts
+# ---------------------------------------------------------------------------
+
+# Local docker-compose overrides — operators often want a private file.
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# OS turds.
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Editors / IDEs
+# ---------------------------------------------------------------------------
+
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.*.swp
+.*.swo
+
+# JetBrains / CLion module files.
+*.iml
+
+# ---------------------------------------------------------------------------
+# Project-local scratch
+# ---------------------------------------------------------------------------
+
+# Audit / scratch directory used during reviews.
+.tmp/
+
+# Direct-run debug dumps.
+*.core
+core.*

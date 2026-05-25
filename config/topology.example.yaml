@@ -1,0 +1,35 @@
+# VaultMesh cluster topology (example).
+# Up to 16 nodes mapped across up to 4 zones.
+# Every node mount path must be writable by the running process.
+
+zones:
+  - name: "zone-a"
+  - name: "zone-b"
+  - name: "zone-c"
+  - name: "zone-d"
+
+nodes:
+  - id: "node-01"
+    zone: "zone-a"
+    mount_path: "./data/zone-a/node-01"
+    capacity_bytes: 107374182400   # 100 GiB
+  - id: "node-02"
+    zone: "zone-a"
+    mount_path: "./data/zone-a/node-02"
+    capacity_bytes: 107374182400
+  - id: "node-03"
+    zone: "zone-b"
+    mount_path: "./data/zone-b/node-03"
+    capacity_bytes: 107374182400
+  - id: "node-04"
+    zone: "zone-b"
+    mount_path: "./data/zone-b/node-04"
+    capacity_bytes: 107374182400
+  - id: "node-05"
+    zone: "zone-c"
+    mount_path: "./data/zone-c/node-05"
+    capacity_bytes: 107374182400
+  - id: "node-06"
+    zone: "zone-d"
+    mount_path: "./data/zone-d/node-06"
+    capacity_bytes: 107374182400
